@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rename the placeholder "hello" extension to your extension's name.
 
-Usage (from the root of your copied template repo):
+Usage (from the root of your new repository):
 
     python3 scripts/bootstrap-template.py myextension
 

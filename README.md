@@ -5,28 +5,29 @@ repository, instead of adding it to the official
 [LadybugDB/extensions](https://github.com/LadybugDB/extensions) tree.
 It is modelled on DuckDB's
 [extension-template](https://github.com/duckdb/extension-template):
-copy this directory into a new repository, rename the placeholder
-extension, write your code, build, and load the resulting
-`.lbug_extension` binary by path.
+create a repository from it, rename the placeholder extension, write
+your code, build, and load the resulting `.lbug_extension` binary by
+path.
 
 The example extension registers one scalar function:
 
 ```cypher
 LOAD EXTENSION '/path/to/libhello.lbug_extension';
 RETURN hello('World');
--- Hello, World!
+// Hello, World!
 ```
 
 ## Getting started
 
-Copy the contents of this directory into a new repository, then fetch
-Ladybug as a submodule (pinned to the version your extension targets):
+Click **Use this template** on GitHub, clone your new repository, and
+fetch Ladybug, which is a submodule pinned to the release your
+extension targets:
 
 ```bash
-git submodule add https://github.com/LadybugDB/ladybug ladybug
-git submodule update --init --recursive
+git submodule update --init ladybug
 ```
 
+Ladybug's own submodules (datasets, language bindings) are not needed.
 Alternatively, point the build at an existing Ladybug checkout with
 `-DLADYBUG_SOURCE_DIR=/path/to/ladybug` and skip the submodule.
 
@@ -37,10 +38,14 @@ python3 scripts/bootstrap-template.py myextension
 # delete scripts/bootstrap-template.py afterwards
 ```
 
+Add your own copyright line to [LICENSE](LICENSE), or choose another
+license for your code; keep the existing notice for the template code
+you reuse.
+
 ## Building
 
 Requires a C++20 compiler, CMake, and (recommended) Ninja and ccache.
-On Linux, Ladybug also needs OpenSSL 3 and Python 3; see the
+Ladybug also needs OpenSSL 3 and Python 3.9 or newer; see the
 [Ladybug developer guide](https://docs.ladybugdb.com/developer-guide/).
 
 ```bash
@@ -58,27 +63,36 @@ Use `make GEN="Unix Makefiles"` if Ninja is not available.
 
 ## Running your extension
 
-Load the built binary by absolute or relative path with any Ladybug
-client (shell, Python, C++, ...) linked against the same Ladybug
-version. From the Ladybug shell in that checkout:
+Load the built binary by absolute or relative path from any Ladybug
+client (shell, Python, C++, ...) of the release it was built against.
+The build does not include the shell; use the one from the matching
+[Ladybug release](https://github.com/LadybugDB/ladybug/releases):
 
 ```cypher
 LOAD EXTENSION '/path/to/your-repo/build/libhello.lbug_extension';
 RETURN hello('World');
 ```
 
-Loaded-by-path extensions are recorded as `USER` extensions; they are
-not installed into, or removed from, the managed extension directory
-by `INSTALL`/`UNINSTALL`. See "Installing Through a Proxy" and
-"Offline and Pre-Installed Extensions" in Ladybug's
-`docs/extensions.md` for the managed-install (`INSTALL ... FROM`)
-layouts if you want to distribute through your own extension
-repository.
+`INSTALL` and `UNINSTALL` only accept official extensions, so
+distribute the binary itself and have users load it by path.
 
-Versioning note: a `.lbug_extension` binary only loads into the
-Ladybug extension ABI version it was built against
-(`LBUG_EXTENSION_VERSION` in the Ladybug build). Rebuild against the
-matching Ladybug submodule pin when you upgrade.
+## Ladybug versions
+
+Build against the Ladybug release your users run. Extensions use
+Ladybug's internal C++ classes. Ladybug aims to keep them compatible
+across the patch releases of one minor version (0.24.x), but not
+between minor versions. `LOAD EXTENSION '<path>'` does not check which
+release a binary was built for: a mismatched one can load without an
+error and then crash or return wrong results.
+
+To move to another release, update the submodule pin and rebuild:
+
+```bash
+git -C ladybug fetch origin tag vX.Y.Z
+git -C ladybug checkout vX.Y.Z
+git add ladybug
+make test
+```
 
 ## Writing your extension
 
@@ -89,22 +103,12 @@ matching Ladybug submodule pin when you upgrade.
   points Ladybug looks up when loading by path; keep them.
 - `src/hello_function.*`: the example scalar function. Copy its shape
   (`ScalarFunction::UnaryStringExecFunction<...>`) for a string
-  function, or look at the official extensions under `extension/` in
-  the Ladybug submodule for table functions, types, file systems, and
-  other registration kinds.
+  function, or look at the official extensions in
+  [LadybugDB/extensions](https://github.com/LadybugDB/extensions) for
+  table functions, types, file systems, and other registration kinds.
 - `test/hello_test.cpp`: smoke test that loads the built extension
   into an in-memory database and calls the example function. Extend
-  it (or add `.test` files for Ladybug's e2e runner) as you add
-  features. `make test` runs it via CTest.
-
-## In-tree use in a Ladybug checkout
-
-Inside a Ladybug checkout this directory is also wired into the
-regular build as an example (`BUILD_EXAMPLES=TRUE`, e.g. `make example`
-from the Ladybug root), which builds `libhello.lbug_extension` and the
-smoke test against the in-tree engine. That keeps the template
-compiling against current Ladybug headers; the standalone layout above
-is for use in your own repository.
+  it as you add features. `make test` runs it via CTest.
 
 ## License
 

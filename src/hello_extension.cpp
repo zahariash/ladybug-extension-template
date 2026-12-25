@@ -11,8 +11,8 @@ void HelloExtension::load(main::ClientContext* context) {
     auto& db = *context->getDatabase();
     extension::ExtensionUtils::addScalarFunc<HelloFunction>(db);
     // Register additional functions, table functions, types, options, ...
-    // here. See the official extensions under extension/ in a Ladybug
-    // checkout for examples of each kind of registration.
+    // here. See the official extensions in LadybugDB/extensions for
+    // examples of each kind of registration.
 }
 
 } // namespace hello_extension
