@@ -1,5 +1,4 @@
-# Convenience wrapper around CMake for standalone use of this template
-# (i.e. after copying this directory into its own repository).
+# Convenience wrapper around CMake.
 #
 #   make            build the extension and the test harness
 #   make test       build, then load the extension and run the smoke test

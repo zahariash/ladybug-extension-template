@@ -1,16 +1,7 @@
-# Template for building a Ladybug extension out of the LadybugDB/extensions
-# repository, in your own repository.
-#
-# This file supports two modes:
-#
-# 1. Standalone (this directory is the top-level project, as in a repo
-#    created from this template): Ladybug is taken from the `ladybug/`
-#    submodule next to this file (override with -DLADYBUG_SOURCE_DIR=...),
-#    using `git submodule update --init ladybug` to fetch it.
-#
-# 2. In-tree (this directory is built as part of a Ladybug checkout, e.g.
-#    via BUILD_EXAMPLES=TRUE from the Ladybug root CMakeLists.txt): the
-#    already-configured Ladybug build is reused and nothing is added twice.
+# Builds a Ladybug extension in its own repository, outside of
+# LadybugDB/extensions. Ladybug is taken from the `ladybug/` submodule
+# (`git submodule update --init ladybug`); use another checkout with
+# -DLADYBUG_SOURCE_DIR=<path>.
 cmake_minimum_required(VERSION 3.15)
 
 project(ladybug_extension_template VERSION 0.1.0 LANGUAGES CXX)
@@ -24,29 +15,22 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # Ladybug's root CMakeLists.txt.
 set(CMAKE_ENABLE_EXPORTS TRUE)
 
-if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
-    set(LADYBUG_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ladybug"
-        CACHE PATH "Path to a LadybugDB/ladybug checkout")
-    if(NOT EXISTS "${LADYBUG_SOURCE_DIR}/CMakeLists.txt")
-        message(FATAL_ERROR
-            "Ladybug sources not found at '${LADYBUG_SOURCE_DIR}'.\n"
-            "Run 'git submodule update --init ladybug' in this directory, "
-            "or pass -DLADYBUG_SOURCE_DIR=<path-to-a-ladybug-checkout>.")
-    endif()
-    # Keep the engine build minimal: the shell and language bindings are
-    # not needed to build or test a loadable extension.
-    set(BUILD_SHELL FALSE CACHE BOOL "" FORCE)
-    set(BUILD_SINGLE_FILE_HEADER FALSE CACHE BOOL "" FORCE)
-    set(BUILD_TESTS FALSE CACHE BOOL "" FORCE)
-    set(BUILD_EXAMPLES FALSE CACHE BOOL "" FORCE)
-    set(BUILD_BENCHMARK FALSE CACHE BOOL "" FORCE)
-    add_subdirectory("${LADYBUG_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/ladybug")
-    set(LBUG_TEMPLATE_LADYBUG_SOURCE_DIR "${LADYBUG_SOURCE_DIR}")
-    set(LBUG_TEMPLATE_LADYBUG_BINARY_DIR "${CMAKE_BINARY_DIR}/ladybug")
-else()
-    set(LBUG_TEMPLATE_LADYBUG_SOURCE_DIR "${CMAKE_SOURCE_DIR}")
-    set(LBUG_TEMPLATE_LADYBUG_BINARY_DIR "${CMAKE_BINARY_DIR}")
+set(LADYBUG_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ladybug"
+    CACHE PATH "Path to a LadybugDB/ladybug checkout")
+if(NOT EXISTS "${LADYBUG_SOURCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR
+        "Ladybug sources not found at '${LADYBUG_SOURCE_DIR}'.\n"
+        "Run 'git submodule update --init ladybug' in this directory, "
+        "or pass -DLADYBUG_SOURCE_DIR=<path-to-a-ladybug-checkout>.")
 endif()
+# Keep the engine build minimal: the shell and language bindings are
+# not needed to build or test a loadable extension.
+set(BUILD_SHELL FALSE CACHE BOOL "" FORCE)
+set(BUILD_SINGLE_FILE_HEADER FALSE CACHE BOOL "" FORCE)
+set(BUILD_TESTS FALSE CACHE BOOL "" FORCE)
+set(BUILD_EXAMPLES FALSE CACHE BOOL "" FORCE)
+set(BUILD_BENCHMARK FALSE CACHE BOOL "" FORCE)
+add_subdirectory("${LADYBUG_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/ladybug")
 
 # ---------------------------------------------------------------------------
 # The extension itself: a shared library named libhello.lbug_extension,
@@ -62,8 +46,8 @@ add_library(hello_extension SHARED
 )
 target_include_directories(hello_extension PRIVATE
     src/include
-    "${LBUG_TEMPLATE_LADYBUG_SOURCE_DIR}/src/include"
-    "${LBUG_TEMPLATE_LADYBUG_BINARY_DIR}/src/include"
+    "${LADYBUG_SOURCE_DIR}/src/include"
+    "${CMAKE_BINARY_DIR}/ladybug/src/include"
 )
 set_target_properties(hello_extension PROPERTIES
     OUTPUT_NAME hello
