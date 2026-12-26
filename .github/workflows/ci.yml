@@ -2,33 +2,71 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The container's glibc 2.28 lets the binary load on older
+          # distributions, like the official extensions.
+          - platform: linux_amd64
+            os: ubuntu-latest
+            container: quay.io/pypa/manylinux_2_28_x86_64
+          - platform: osx_arm64
+            os: macos-latest
+          - platform: win_amd64
+            os: windows-2022
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build ccache libssl-dev
+          submodules: true
+          persist-credentials: false
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: dnf install -y ccache cmake gcc-toolset-13 make ninja-build openssl3-devel python3
       - name: Setup ccache
-        uses: hendrikmuhs/ccache-action@5ebbd400eff9e74630f759d94ddd7b6c26299639 # v1.2
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
-          key: extension-template-${{ runner.os }}-${{ github.ref }}
+          key: ${{ matrix.platform }}-${{ github.ref }}
           max-size: 2G
           restore-keys: |
-            extension-template-${{ runner.os }}-refs/heads/main
-            extension-template-${{ runner.os }}-
-      - name: Build and test
-        run: make test
-      - name: Show ccache stats
-        run: ccache -s
+            ${{ matrix.platform }}-refs/heads/main
+            ${{ matrix.platform }}
+      - name: Build and test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          source /opt/rh/gcc-toolset-13/enable
+          make test EXTRA_CMAKE_FLAGS="-DOPENSSL_INCLUDE_DIR=/usr/include/openssl3 -DOPENSSL_CRYPTO_LIBRARY=/usr/lib64/openssl3/libcrypto.so -DOPENSSL_SSL_LIBRARY=/usr/lib64/openssl3/libssl.so"
+      - name: Build and test (macOS)
+        if: runner.os == 'macOS'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: 13.3
+        run: |
+          brew install openssl@3
+          make test EXTRA_CMAKE_FLAGS="-DOPENSSL_ROOT_DIR=$(brew --prefix openssl@3)"
+      - name: Build and test (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          make test
       - name: Upload extension artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: libhello.lbug_extension-linux
+          name: libhello.lbug_extension-${{ matrix.platform }}
           path: build/libhello.lbug_extension
+          if-no-files-found: error
