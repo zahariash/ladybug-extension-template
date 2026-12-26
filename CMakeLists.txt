@@ -62,12 +62,10 @@ endif()
 if(WIN32)
     target_link_libraries(hello_extension PRIVATE lbug)
 endif()
-if(SINGLE_THREADED)
-    target_compile_definitions(hello_extension PRIVATE __SINGLE_THREADED__)
-endif()
-if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-    target_compile_definitions(hello_extension PRIVATE __64BIT__)
-endif()
+# Ladybug's headers depend on its compile definitions.
+get_directory_property(LADYBUG_DEFINITIONS
+    DIRECTORY "${LADYBUG_SOURCE_DIR}" COMPILE_DEFINITIONS)
+target_compile_definitions(hello_extension PRIVATE ${LADYBUG_DEFINITIONS})
 
 # ---------------------------------------------------------------------------
 # Smoke test: loads the extension into a fresh in-memory database and
@@ -76,7 +74,14 @@ endif()
 enable_testing()
 add_executable(hello_extension_test test/hello_test.cpp)
 target_link_libraries(hello_extension_test PRIVATE lbug_shared)
+target_compile_definitions(hello_extension_test PRIVATE ${LADYBUG_DEFINITIONS})
 add_dependencies(hello_extension_test hello_extension)
+if(WIN32)
+    # Windows looks for DLLs next to the executable.
+    add_custom_command(TARGET hello_extension_test POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:lbug_shared> $<TARGET_FILE_DIR:hello_extension_test>)
+endif()
 add_test(NAME hello_extension_test
     COMMAND hello_extension_test $<TARGET_FILE:hello_extension>)
 set_tests_properties(hello_extension_test PROPERTIES TIMEOUT 120)
