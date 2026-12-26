@@ -73,8 +73,17 @@ LOAD EXTENSION '/path/to/your-repo/build/libhello.lbug_extension';
 RETURN hello('World');
 ```
 
+Give the path with a folder, for example `./libhello.lbug_extension`:
+Linux does not look for a bare file name in the current folder.
+
 `INSTALL` and `UNINSTALL` only accept official extensions, so
 distribute the binary itself and have users load it by path.
+
+CI (`.github/workflows/ci.yml`) builds and tests the extension on Linux
+x86_64, macOS arm64 and Windows x86_64, and uploads each binary as an
+artifact. Distribute that Linux binary: it is built in a manylinux_2_28
+container, while one built on a recent distribution may not load on
+older ones.
 
 ## Ladybug versions
 
